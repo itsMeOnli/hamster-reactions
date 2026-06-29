@@ -1,0 +1,17 @@
+{
+  "name": "hamster-reactions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Open, community-curated hamster reaction image library (assets for the Hamster Picker Raycast extension).",
+  "license": "MIT",
+  "scripts": {
+    "build": "node scripts/build-deploy.js",
+    "rebuild": "REBUILD=1 node scripts/build-deploy.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "sharp": "^0.33.5"
+  }
+}

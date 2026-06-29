@@ -1,0 +1,61 @@
+name: Regenerate & release
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - "images/**"
+      - "credits.json"
+      - "scripts/build-deploy.js"
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Optional release tag to cut (e.g. v2). Leave blank to skip tagging."
+        required: false
+        default: ""
+
+permissions:
+  contents: write
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install deps
+        run: npm ci || npm install
+
+      - name: Regenerate thumbnails + manifest
+        run: npm run rebuild
+
+      - name: Commit regenerated assets
+        run: |
+          git config user.name  "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          if git diff --quiet -- manifest.json thumbs/; then
+            echo "No changes to manifest/thumbs."
+          else
+            git add manifest.json thumbs/
+            git commit -m "chore: regenerate thumbs + manifest [skip ci]"
+            git push
+          fi
+
+      - name: Cut release tag (manual dispatch only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.tag != '' }}
+        run: |
+          git tag -a "${{ inputs.tag }}" -m "Release ${{ inputs.tag }}"
+          git push origin "${{ inputs.tag }}"
+          echo "Tagged ${{ inputs.tag }} — pin the extension at @${{ inputs.tag }} for immutable CDN serving."

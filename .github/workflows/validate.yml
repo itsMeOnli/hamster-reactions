@@ -1,0 +1,50 @@
+name: Validate contributions
+
+on:
+  pull_request:
+    paths:
+      - "images/**"
+      - "scripts/**"
+      - ".github/workflows/validate.yml"
+
+permissions:
+  contents: read
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install validation deps
+        run: pip install Pillow imagehash
+
+      - name: Validate images (format, dimensions, transparency, naming, dupes)
+        run: python scripts/validate-images.py
+
+      - name: Set up Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Install build deps
+        run: npm ci || npm install
+
+      - name: Dry-run build (manifest + thumbs must generate cleanly)
+        run: npm run build
+
+      - name: Ensure contributor didn't hand-edit thumbs/manifest
+        run: |
+          if ! git diff --quiet -- manifest.json thumbs/; then
+            echo "::error::manifest.json or thumbs/ changed during build."
+            echo "Don't commit thumbs/ or manifest.json — CI regenerates them on merge."
+            git --no-pager diff --stat -- manifest.json thumbs/
+            exit 1
+          fi
+          echo "OK: thumbs/manifest are consistent with images/."

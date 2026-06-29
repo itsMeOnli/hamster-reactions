@@ -1,0 +1,7 @@
+# Default owner for everything in this repo.
+# Replace with your GitHub handle(s); add co-maintainers as the project grows.
+*           @itsMeOnli
+
+# Tooling/CI changes warrant a closer look.
+/scripts/   @itsMeOnli
+/.github/   @itsMeOnli
